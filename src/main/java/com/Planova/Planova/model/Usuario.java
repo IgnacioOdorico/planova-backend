@@ -1,0 +1,34 @@
+package com.Planova.Planova.model;
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+
+
+public class Usuario {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String nombre;
+    private String email;
+    private String password;
+    private LocalDateTime fechacreacion;
+
+    @Enumerated(EnumType.STRING)
+    private Rol rol;
+
+    // Un usuario puede tener muchos proyectos
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Proyecto> proyectos;
+
+
+
+}
