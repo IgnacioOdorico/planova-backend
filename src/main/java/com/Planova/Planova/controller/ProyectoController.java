@@ -2,10 +2,9 @@ package com.Planova.Planova.controller;
 
 import com.Planova.Planova.dto.ProyectoRequestDTO;
 import com.Planova.Planova.dto.ProyectoResponseDTO;
-import com.Planova.Planova.dto.TareaResponseDTO;
 import com.Planova.Planova.service.ProyectoService;
-import com.Planova.Planova.service.TareaService;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,12 +15,9 @@ import java.util.List;
 public class ProyectoController {
 
     private final ProyectoService proyectoService;
-    private final TareaService tareaService;
 
-    public ProyectoController(ProyectoService proyectoService,
-                              TareaService tareaService) {
+    public ProyectoController(ProyectoService proyectoService) {
         this.proyectoService = proyectoService;
-        this.tareaService = tareaService;
     }
 
     // 📄 GET mis proyectos
@@ -30,17 +26,17 @@ public class ProyectoController {
         return ResponseEntity.ok(proyectoService.obtenerMisProyectos());
     }
 
-    // ➕ CREATE
+    // ➕ CREATE — 201 Created
     @PostMapping
-    public ResponseEntity<ProyectoResponseDTO> crearProyecto(@RequestBody ProyectoRequestDTO request) {
-        return ResponseEntity.ok(proyectoService.crearProyecto(request));
+    public ResponseEntity<ProyectoResponseDTO> crearProyecto(@Valid @RequestBody ProyectoRequestDTO request) {
+        return ResponseEntity.status(201).body(proyectoService.crearProyecto(request));
     }
 
     // ✏️ UPDATE
     @PatchMapping("/{id}")
     public ResponseEntity<ProyectoResponseDTO> actualizarProyecto(
             @PathVariable Long id,
-            @RequestBody ProyectoRequestDTO request) {
+            @Valid @RequestBody ProyectoRequestDTO request) {
 
         return ResponseEntity.ok(proyectoService.actualizarProyecto(id, request));
     }
@@ -50,11 +46,5 @@ public class ProyectoController {
     public ResponseEntity<Void> eliminarProyecto(@PathVariable Long id) {
         proyectoService.eliminarProyecto(id);
         return ResponseEntity.noContent().build();
-    }
-
-    // 📌 tareas del proyecto (ya seguro por diseño)
-    @GetMapping("/{id}/tareas")
-    public ResponseEntity<List<TareaResponseDTO>> obtenerTareas(@PathVariable Long id) {
-        return ResponseEntity.ok(tareaService.obtenerTareasPorProyecto(id));
     }
 }

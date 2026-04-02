@@ -6,7 +6,7 @@ import com.Planova.Planova.exception.ApiException;
 import com.Planova.Planova.model.*;
 import com.Planova.Planova.repository.ComentarioRepository;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -48,7 +48,6 @@ public class ComentarioService {
     public List<ComentarioResponseDTO> obtenerComentariosPorTarea(Long tareaId) {
 
         Tarea tarea = tareaService.obtenerTareaEntity(tareaId);
-        // 🔥 ya valida ownership
 
         return comentarioRepository.findByTarea(tarea)
                 .stream()
@@ -64,13 +63,13 @@ public class ComentarioService {
         Tarea tarea = tareaService.obtenerTareaEntity(request.getTareaId());
 
         if (request.getContenido() == null || request.getContenido().isBlank()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Contenido requerido");
+            throw new ApiException(HttpStatusCode.valueOf(422), "Contenido requerido");
         }
 
         Comentario comentario = Comentario.builder()
                 .contenido(request.getContenido())
                 .fecha(LocalDateTime.now())
-                .usuario(usuario) // 🔥 CORRECTO
+                .usuario(usuario)
                 .tarea(tarea)
                 .build();
 
@@ -81,7 +80,6 @@ public class ComentarioService {
     public void eliminarComentario(Long id) {
 
         Comentario comentario = obtenerComentarioEntity(id);
-
         comentarioRepository.delete(comentario);
     }
 
@@ -91,7 +89,7 @@ public class ComentarioService {
         Comentario comentario = obtenerComentarioEntity(id);
 
         if (contenido == null || contenido.isBlank()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Contenido inválido");
+            throw new ApiException(HttpStatusCode.valueOf(422), "Contenido inválido");
         }
 
         comentario.setContenido(contenido);
@@ -99,16 +97,12 @@ public class ComentarioService {
         return mapToDTO(comentarioRepository.save(comentario));
     }
 
-    // 🔒 VALIDACIÓN COMPLETA
+    // 🔒 Ownership: usa query SQL derivada — sin fullscan
     private Comentario obtenerComentarioEntity(Long id) {
 
         Usuario usuario = getUsuarioLogueado();
 
-        return comentarioRepository.findAll()
-                .stream()
-                .filter(c -> c.getId().equals(id))
-                .filter(c -> c.getTarea().getProyecto().getUsuario().getId().equals(usuario.getId()))
-                .findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comentario no encontrado"));
+        return comentarioRepository.findByIdAndTareaColumnaProyectoUsuario(id, usuario)
+                .orElseThrow(() -> new ApiException(HttpStatusCode.valueOf(404), "Comentario no encontrado"));
     }
 }

@@ -20,7 +20,8 @@ public class Usuario {
     private String nombre;
     private String email;
     private String password;
-    private LocalDateTime fechacreacion;
+    @Column(name = "fechacreacion")
+    private LocalDateTime fechaCreacion;
 
     @Enumerated(EnumType.STRING)
     private Rol rol;

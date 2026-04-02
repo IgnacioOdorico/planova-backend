@@ -1,7 +1,7 @@
 package com.Planova.Planova.repository;
 
 import com.Planova.Planova.model.Tarea;
-import com.Planova.Planova.model.Proyecto;
+import com.Planova.Planova.model.Columna;
 import com.Planova.Planova.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -10,9 +10,13 @@ import java.util.Optional;
 
 public interface TareaRepository extends JpaRepository<Tarea, Long> {
 
-    List<Tarea> findByProyecto(Proyecto proyecto);
+    // Listar tareas de una columna
+    List<Tarea> findByColumna(Columna columna);
 
-    Optional<Tarea> findByIdAndProyecto(Long id, Proyecto proyecto);
+    // 🔒 Ownership: busca tarea por ID validando que pertenezca al usuario
+    // SQL: tarea → columna → proyecto → usuario
+    Optional<Tarea> findByIdAndColumnaProyectoUsuario(Long id, Usuario usuario);
 
-    List<Tarea> findByProyectoUsuario(Usuario usuario);
+    // Listar todas las tareas del usuario (a través de columna → proyecto)
+    List<Tarea> findByColumnaProyectoUsuario(Usuario usuario);
 }

@@ -7,7 +7,7 @@ import com.Planova.Planova.model.Proyecto;
 import com.Planova.Planova.model.Usuario;
 import com.Planova.Planova.repository.ProyectoRepository;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -59,17 +59,13 @@ public class ProyectoService {
         Usuario usuario = getUsuarioLogueado();
 
         return proyectoRepository.findByIdAndUsuario(id, usuario)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+                .orElseThrow(() -> new ApiException(HttpStatusCode.valueOf(404), "Proyecto no encontrado"));
     }
 
     // ➕ CREATE
     public ProyectoResponseDTO crearProyecto(ProyectoRequestDTO request) {
 
         Usuario usuario = getUsuarioLogueado();
-
-        if (request.getNombre() == null || request.getNombre().isBlank()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Nombre requerido");
-        }
 
         Proyecto proyecto = Proyecto.builder()
                 .nombre(request.getNombre())

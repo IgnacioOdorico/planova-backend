@@ -1,12 +1,16 @@
 package com.Planova.Planova.auth;
 
 import com.Planova.Planova.dto.*;
+import com.Planova.Planova.exception.ApiException;
 import com.Planova.Planova.model.Rol;
 import com.Planova.Planova.model.Usuario;
 import com.Planova.Planova.repository.UsuarioRepository;
 import com.Planova.Planova.security.JwtService;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 @Service
 public class AuthService {
@@ -26,7 +30,7 @@ public class AuthService {
     public AuthResponseDTO register(RegisterRequestDTO request) {
 
         if (usuarioRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Correo ya registrado");
+            throw new ApiException(HttpStatusCode.valueOf(409), "Correo ya registrado");
         }
 
         Usuario usuario = Usuario.builder()
@@ -34,6 +38,7 @@ public class AuthService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .rol(Rol.USER)
+                .fechaCreacion(LocalDateTime.now())
                 .build();
 
         usuarioRepository.save(usuario);
@@ -46,10 +51,10 @@ public class AuthService {
     public AuthResponseDTO login(LoginRequestDTO request) {
 
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
+                .orElseThrow(() -> new ApiException(HttpStatusCode.valueOf(401), "Credenciales inválidas"));
 
         if (!passwordEncoder.matches(request.getPassword(), usuario.getPassword())) {
-            throw new RuntimeException("Credenciales inválidas");
+            throw new ApiException(HttpStatusCode.valueOf(401), "Credenciales inválidas");
         }
 
         String token = jwtService.generateToken(usuario.getEmail());

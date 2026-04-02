@@ -3,6 +3,7 @@ package com.Planova.Planova.controller;
 import com.Planova.Planova.dto.*;
 import com.Planova.Planova.service.UsuarioService;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,14 +33,14 @@ public class UsuarioController {
 
     // ✏️ PATCH nombre
     @PatchMapping("/me")
-    public ResponseEntity<Void> actualizar(@RequestBody UpdateUsuarioDTO request) {
+    public ResponseEntity<Void> actualizar(@Valid @RequestBody UpdateUsuarioDTO request) {
         usuarioService.actualizarMiUsuario(request);
         return ResponseEntity.noContent().build();
     }
 
     // 🔒 PATCH password
     @PatchMapping("/me/password")
-    public ResponseEntity<Void> cambiarPassword(@RequestBody ChangePasswordDTO request) {
+    public ResponseEntity<Void> cambiarPassword(@Valid @RequestBody ChangePasswordDTO request) {
         usuarioService.cambiarPassword(request);
         return ResponseEntity.noContent().build();
     }

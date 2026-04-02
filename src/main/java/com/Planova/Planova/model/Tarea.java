@@ -33,10 +33,10 @@ public class Tarea {
     private Prioridad prioridad;
 
 
-    // Muchas tareas pertenecen a un proyecto
-    @ManyToOne
-    @JoinColumn(name = "proyecto_id")
-    private Proyecto proyecto;
+    // Muchas tareas pertenecen a una columna (obligatoria)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "columna_id", nullable = false)
+    private Columna columna;
 
     // Una tarea tiene muchos comentarios
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -6,7 +6,7 @@ import com.Planova.Planova.model.Rol;
 import com.Planova.Planova.model.Usuario;
 import com.Planova.Planova.repository.UsuarioRepository;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -54,7 +54,7 @@ public class UsuarioService {
         Usuario usuario = obtenerUsuarioLogueado();
 
         if (usuario.getRol() != Rol.ADMIN) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "No autorizado");
+            throw new ApiException(HttpStatusCode.valueOf(403), "No autorizado");
         }
 
         return usuarioRepository.findAll()
@@ -68,10 +68,6 @@ public class UsuarioService {
 
         Usuario usuario = obtenerUsuarioLogueado();
 
-        if (request.getNombre() == null || request.getNombre().isBlank()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Nombre inválido");
-        }
-
         usuario.setNombre(request.getNombre());
         usuarioRepository.save(usuario);
     }
@@ -82,7 +78,7 @@ public class UsuarioService {
         Usuario usuario = obtenerUsuarioLogueado();
 
         if (!passwordEncoder.matches(request.getOldPassword(), usuario.getPassword())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Contraseña incorrecta");
+            throw new ApiException(HttpStatusCode.valueOf(401), "Contraseña incorrecta");
         }
 
         usuario.setPassword(passwordEncoder.encode(request.getNewPassword()));

@@ -1,17 +1,17 @@
 package com.Planova.Planova.exception;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 public class ApiException extends RuntimeException {
 
-    private final HttpStatus status;
+    private final HttpStatusCode status;
 
-    public ApiException(HttpStatus status, String message) {
+    public ApiException(HttpStatusCode status, String message) {
         super(message);
         this.status = status;
     }
 
-    public HttpStatus getStatus() {
+    public HttpStatusCode getStatus() {
         return status;
     }
 }

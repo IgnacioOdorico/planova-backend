@@ -31,7 +31,7 @@ public class Proyecto {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
-    // Un proyecto tiene muchas tareas
-    @OneToMany(mappedBy = "proyecto",cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Tarea> tareas;
+    // Un proyecto tiene muchas columnas
+    @OneToMany(mappedBy = "proyecto", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Columna> columnas;
 }

@@ -1,13 +1,13 @@
 package com.Planova.Planova.controller;
 
+import com.Planova.Planova.dto.MoverTareaDTO;
 import com.Planova.Planova.dto.TareaRequestDTO;
 import com.Planova.Planova.dto.TareaResponseDTO;
 import com.Planova.Planova.service.TareaService;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/tareas")
@@ -19,10 +19,10 @@ public class TareaController {
         this.tareaService = tareaService;
     }
 
-    // ➕ CREATE
+    // ➕ CREATE — 201 Created
     @PostMapping
-    public ResponseEntity<TareaResponseDTO> crearTarea(@RequestBody TareaRequestDTO request) {
-        return ResponseEntity.ok(tareaService.crearTarea(request));
+    public ResponseEntity<TareaResponseDTO> crearTarea(@Valid @RequestBody TareaRequestDTO request) {
+        return ResponseEntity.status(201).body(tareaService.crearTarea(request));
     }
 
     // 🔍 GET por id
@@ -35,9 +35,18 @@ public class TareaController {
     @PatchMapping("/{id}")
     public ResponseEntity<TareaResponseDTO> actualizarTarea(
             @PathVariable Long id,
-            @RequestBody TareaRequestDTO request) {
+            @Valid @RequestBody TareaRequestDTO request) {
 
         return ResponseEntity.ok(tareaService.actualizarTarea(id, request));
+    }
+
+    // 🔄 MOVER tarea a otra columna
+    @PutMapping("/{id}/mover")
+    public ResponseEntity<TareaResponseDTO> moverTarea(
+            @PathVariable Long id,
+            @Valid @RequestBody MoverTareaDTO request) {
+
+        return ResponseEntity.ok(tareaService.moverTarea(id, request));
     }
 
     // ❌ DELETE

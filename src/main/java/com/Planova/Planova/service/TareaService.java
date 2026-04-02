@@ -1,28 +1,28 @@
 package com.Planova.Planova.service;
 
+import com.Planova.Planova.dto.MoverTareaDTO;
 import com.Planova.Planova.dto.TareaRequestDTO;
 import com.Planova.Planova.dto.TareaResponseDTO;
 import com.Planova.Planova.exception.ApiException;
 import com.Planova.Planova.model.*;
 import com.Planova.Planova.repository.TareaRepository;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class TareaService {
 
     private final TareaRepository tareaRepository;
-    private final ProyectoService proyectoService;
+    private final ColumnaService columnaService;
 
     public TareaService(TareaRepository tareaRepository,
-                        ProyectoService proyectoService) {
+                        ColumnaService columnaService) {
         this.tareaRepository = tareaRepository;
-        this.proyectoService = proyectoService;
+        this.columnaService = columnaService;
     }
 
     // 🔐 usuario logueado
@@ -41,19 +41,34 @@ public class TareaService {
                 .descripcion(t.getDescripcion())
                 .estado(t.getEstado())
                 .prioridad(t.getPrioridad())
-                .proyectoId(t.getProyecto().getId())
+                .proyectoId(t.getColumna().getProyecto().getId())
                 .build();
+    }
+
+    // 🔒 Ownership: usa query SQL derivada — tarea → columna → proyecto → usuario
+    private Tarea obtenerTareaPorId(Long id) {
+
+        Usuario usuario = getUsuarioLogueado();
+
+        return tareaRepository.findByIdAndColumnaProyectoUsuario(id, usuario)
+                .orElseThrow(() -> new ApiException(HttpStatusCode.valueOf(404), "Tarea no encontrada"));
+    }
+
+    // 🔍 GET por ID
+    public TareaResponseDTO obtenerTarea(Long id) {
+        return mapToDTO(obtenerTareaPorId(id));
+    }
+
+    // 🔍 GET entity por ID (para uso interno de otros servicios)
+    public Tarea obtenerTareaEntity(Long id) {
+        return obtenerTareaPorId(id);
     }
 
     // ➕ CREATE
     public TareaResponseDTO crearTarea(TareaRequestDTO request) {
 
-        Proyecto proyecto = proyectoService.obtenerProyectoPorId(request.getProyectoId());
-        // 🔥 esto ya valida que el proyecto sea del usuario
-
-        if (request.getTitulo() == null || request.getTitulo().isBlank()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Título requerido");
-        }
+        // Validar que la columna pertenezca al usuario
+        Columna columna = columnaService.obtenerColumnaEntity(request.getColumnaId());
 
         Tarea tarea = Tarea.builder()
                 .titulo(request.getTitulo())
@@ -62,34 +77,10 @@ public class TareaService {
                 .prioridad(request.getPrioridad())
                 .fechaCreacion(LocalDateTime.now())
                 .fechaVencimiento(request.getFechaVencimiento())
-                .proyecto(proyecto)
+                .columna(columna)
                 .build();
 
         return mapToDTO(tareaRepository.save(tarea));
-    }
-
-    // ❌ DELETE
-    public void eliminarTarea(Long id) {
-
-        Tarea tarea = obtenerTareaPorId(id);
-        tareaRepository.delete(tarea);
-    }
-
-    // 🔍 GET por ID (clave para comentarios)
-    public TareaResponseDTO obtenerTarea(Long id) {
-        return mapToDTO(obtenerTareaPorId(id));
-    }
-
-    private Tarea obtenerTareaPorId(Long id) {
-
-        Usuario usuario = getUsuarioLogueado();
-
-        return tareaRepository.findAll()
-                .stream()
-                .filter(t -> t.getId().equals(id))
-                .filter(t -> t.getProyecto().getUsuario().getId().equals(usuario.getId()))
-                .findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Tarea no encontrada"));
     }
 
     // ✏️ UPDATE
@@ -116,37 +107,32 @@ public class TareaService {
         return mapToDTO(tareaRepository.save(tarea));
     }
 
-    // 📄 GET tareas de proyecto
-    public List<TareaResponseDTO> obtenerTareasPorProyecto(Long proyectoId) {
+    // 🔄 MOVER tarea a otra columna
+    public TareaResponseDTO moverTarea(Long tareaId, MoverTareaDTO request) {
 
-        Proyecto proyecto = proyectoService.obtenerProyectoPorId(proyectoId);
+        Tarea tarea = obtenerTareaPorId(tareaId);
 
-        actualizarTareasVencidas(proyecto);
+        // Validar que la columna destino pertenezca al usuario
+        Columna columnaDestino = columnaService.obtenerColumnaEntity(request.getColumnaId());
 
-        return tareaRepository.findByProyecto(proyecto)
-                .stream()
-                .map(this::mapToDTO)
-                .toList();
-    }
+        // Validar que ambas columnas sean del mismo proyecto
+        Long proyectoOrigen = tarea.getColumna().getProyecto().getId();
+        Long proyectoDestino = columnaDestino.getProyecto().getId();
 
-    // ⚠️ mejora: solo tareas de ese proyecto
-    private void actualizarTareasVencidas(Proyecto proyecto) {
-
-        List<Tarea> tareas = tareaRepository.findByProyecto(proyecto);
-
-        for (Tarea tarea : tareas) {
-
-            if (tarea.getFechaVencimiento() != null &&
-                    LocalDateTime.now().isAfter(tarea.getFechaVencimiento()) &&
-                    tarea.getEstado() != Estado.completada) {
-
-                tarea.setEstado(Estado.vencida);
-                tareaRepository.save(tarea);
-            }
+        if (!proyectoOrigen.equals(proyectoDestino)) {
+            throw new ApiException(HttpStatusCode.valueOf(422), "No se puede mover una tarea a una columna de otro proyecto");
         }
+
+        // Mover la tarea
+        tarea.setColumna(columnaDestino);
+
+        return mapToDTO(tareaRepository.save(tarea));
     }
 
-    public Tarea obtenerTareaEntity(Long id) {
-        return obtenerTareaPorId(id); // el privado que ya hicimos
+    // ❌ DELETE
+    public void eliminarTarea(Long id) {
+
+        Tarea tarea = obtenerTareaPorId(id);
+        tareaRepository.delete(tarea);
     }
 }

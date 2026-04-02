@@ -2,8 +2,10 @@ package com.Planova.Planova.controller;
 
 import com.Planova.Planova.dto.ComentarioRequestDTO;
 import com.Planova.Planova.dto.ComentarioResponseDTO;
+import com.Planova.Planova.dto.UpdateComentarioDTO;
 import com.Planova.Planova.service.ComentarioService;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,24 +31,24 @@ public class ComentarioController {
         );
     }
 
-    // ➕ CREATE
+    // ➕ CREATE — 201 Created
     @PostMapping
     public ResponseEntity<ComentarioResponseDTO> crearComentario(
-            @RequestBody ComentarioRequestDTO request) {
+            @Valid @RequestBody ComentarioRequestDTO request) {
 
-        return ResponseEntity.ok(
+        return ResponseEntity.status(201).body(
                 comentarioService.crearComentario(request)
         );
     }
 
-    // ✏️ UPDATE
+    // ✏️ UPDATE — body JSON en lugar de query param
     @PatchMapping("/{id}")
     public ResponseEntity<ComentarioResponseDTO> actualizarComentario(
             @PathVariable Long id,
-            @RequestParam String contenido) {
+            @Valid @RequestBody UpdateComentarioDTO request) {
 
         return ResponseEntity.ok(
-                comentarioService.actualizarComentario(id, contenido)
+                comentarioService.actualizarComentario(id, request.getContenido())
         );
     }
 
