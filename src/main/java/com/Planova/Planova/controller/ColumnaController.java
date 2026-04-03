@@ -2,9 +2,12 @@ package com.Planova.Planova.controller;
 
 import com.Planova.Planova.dto.ColumnaRequestDTO;
 import com.Planova.Planova.dto.ColumnaResponseDTO;
+import com.Planova.Planova.dto.TareaResponseDTO;
 import com.Planova.Planova.service.ColumnaService;
+import com.Planova.Planova.service.TareaService;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,9 +18,11 @@ import java.util.List;
 public class ColumnaController {
 
     private final ColumnaService columnaService;
+    private final TareaService tareaService;
 
-    public ColumnaController(ColumnaService columnaService) {
+    public ColumnaController(ColumnaService columnaService, TareaService tareaService) {
         this.columnaService = columnaService;
+        this.tareaService = tareaService;
     }
 
     // ➕ CREATE columna
@@ -34,6 +39,17 @@ public class ColumnaController {
             @PathVariable Long proyectoId) {
 
         return ResponseEntity.ok(columnaService.obtenerColumnasPorProyecto(proyectoId));
+    }
+
+    // 📄 GET tareas de una columna PAGINADAS
+    // Ejemplo: GET /columnas/1/tareas?page=0&size=5
+    @GetMapping("/columnas/{columnaId}/tareas")
+    public ResponseEntity<Page<TareaResponseDTO>> obtenerTareasPorColumnaPaginadas(
+            @PathVariable Long columnaId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+
+        return ResponseEntity.ok(tareaService.obtenerTareasPorColumnaPaginadas(columnaId, page, size));
     }
 
     // ✏️ UPDATE columna (título u orden)

@@ -7,6 +7,10 @@ import com.Planova.Planova.exception.ApiException;
 import com.Planova.Planova.model.*;
 import com.Planova.Planova.repository.TareaRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -57,6 +61,36 @@ public class TareaService {
     // 🔍 GET por ID
     public TareaResponseDTO obtenerTarea(Long id) {
         return mapToDTO(obtenerTareaPorId(id));
+    }
+
+    // 📄 GET tareas de una columna PAGINADAS
+    // Ejemplo: GET /columnas/1/tareas?page=0&size=10
+    public Page<TareaResponseDTO> obtenerTareasPorColumnaPaginadas(Long columnaId, int page, int size) {
+
+        // Validar que la columna pertenezca al usuario
+        Columna columna = columnaService.obtenerColumnaEntity(columnaId);
+
+        // Crear el objeto Pageable con orden por prioridad y fecha de creación
+        Pageable pageable = PageRequest.of(page, size, Sort.by("prioridad").ascending()
+                .and(Sort.by("fechaCreacion").descending()));
+
+        // Ejecutar la query paginada
+        Page<Tarea> tareasPage = tareaRepository.findByColumna(columna, pageable);
+
+        // Convertir cada Tarea a TareaResponseDTO
+        return tareasPage.map(this::mapToDTO);
+    }
+
+    // 📄 GET todas las tareas del usuario PAGINADAS
+    public Page<TareaResponseDTO> obtenerMisTareasPaginadas(int page, int size) {
+
+        Usuario usuario = getUsuarioLogueado();
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("fechaCreacion").descending());
+
+        Page<Tarea> tareasPage = tareaRepository.findByColumnaProyectoUsuario(usuario, pageable);
+
+        return tareasPage.map(this::mapToDTO);
     }
 
     // 🔍 GET entity por ID (para uso interno de otros servicios)

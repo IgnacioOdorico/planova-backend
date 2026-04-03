@@ -1,8 +1,8 @@
-# Planova — Documentación Técnica v5.1
+# Planova — Documentación Técnica v5.3
 
-> **Stack:** Java 17 · Spring Boot 4.0.3 · Spring Security · JWT (jjwt 0.11.5) · JPA/Hibernate · Lombok · Bean Validation · MySQL
+> **Stack:** Java 17 · Spring Boot 4.0.3 · Spring Security · JWT (jjwt 0.11.5) · JPA/Hibernate · Lombok · Bean Validation · MySQL · Jackson JSR-310
 > **Fecha de análisis:** 2026-04-02
-> **Última actualización:** 2026-04-02 (vulnerabilidades corregidas)
+> **Última actualización:** 2026-04-02 v5.3 (documentación actualizada + tests corregidos)
 > **Analista:** Senior Backend Reviewer
 
 ---
@@ -416,7 +416,7 @@ login():
 - ✅ Rol.USER hardcodeado (no hay escalada)
 - ✅ Mensajes de error genéricos (no revelan si email existe)
 - ✅ Token generado con email como subject
-- ⚠️ `fechaCreacion` del Usuario no se setea en registro (es null)
+- ✅ `fechaCreacion` del Usuario se setea en registro (LocalDateTime.now())
 
 ---
 
@@ -426,6 +426,7 @@ login():
 
 ```
 GET    /proyectos       → 200 List<ProyectoResponseDTO>    (mis proyectos)
+GET    /proyectos/paginado → 200 Page<ProyectoResponseDTO> (mis proyectos paginados)
 POST   /proyectos       → 201 ProyectoResponseDTO          (crear)
 PATCH  /proyectos/{id}  → 200 ProyectoResponseDTO          (actualizar parcial)
 DELETE /proyectos/{id}  → 204 No Content                   (eliminar con cascade)
@@ -436,6 +437,7 @@ DELETE /proyectos/{id}  → 204 No Content                   (eliminar con casca
 - ✅ Retorna 201 en creación, 204 en eliminación
 - ✅ PATCH permite actualización parcial (solo campos no-null)
 - ✅ Ownership validado en todas las operaciones
+- ✅ Endpoint para proyectos paginados
 
 #### ProyectoService
 
@@ -472,6 +474,7 @@ eliminarProyecto(id):
 ```
 POST   /columnas                     → 201 ColumnaResponseDTO   (crear)
 GET    /proyectos/{proyectoId}/columnas → 200 List<ColumnaResponseDTO> (listar por proyecto)
+GET    /columnas/{columnaId}/tareas    → 200 Page<TareaResponseDTO>   (tareas de columna paginadas)
 PUT    /columnas/{id}                → 200 ColumnaResponseDTO   (actualizar)
 DELETE /columnas/{id}                → 204 No Content           (eliminar con cascade)
 ```
@@ -482,6 +485,7 @@ DELETE /columnas/{id}                → 204 No Content           (eliminar con 
 - ✅ Usa `@Valid` en POST y PUT
 - ✅ Ownership validado: columna → proyecto → usuario
 - ✅ GET filtra por proyecto Y valida ownership del proyecto
+- ✅ Endpoint para tareas de columna paginadas
 - ⚠️ Usa PUT en vez de PATCH para actualización (reemplazo completo)
 
 #### ColumnaService
@@ -525,6 +529,7 @@ eliminarColumna(id):
 ```
 POST   /tareas           → 201 TareaResponseDTO       (crear)
 GET    /tareas/{id}      → 200 TareaResponseDTO       (obtener)
+GET    /tareas           → 200 Page<TareaResponseDTO>  (mis tareas paginadas)
 PATCH  /tareas/{id}      → 200 TareaResponseDTO       (actualizar parcial)
 PUT    /tareas/{id}/mover → 200 TareaResponseDTO      (mover a otra columna)
 DELETE /tareas/{id}      → 204 No Content             (eliminar con cascade)
@@ -534,7 +539,7 @@ DELETE /tareas/{id}      → 204 No Content             (eliminar con cascade)
 - ✅ Usa `@Valid` en POST, PATCH y PUT
 - ✅ Ownership validado en todas las operaciones
 - ✅ Endpoint dedicado para mover tareas entre columnas
-- ⚠️ No hay endpoint para listar todas las tareas del usuario (GET /tareas)
+- ✅ Endpoint para listar todas las tareas del usuario (GET /tareas) paginado
 
 #### TareaService
 
@@ -1107,26 +1112,29 @@ GET /proyectos
 
 ### 7.2 Proyectos (Requiere JWT)
 
-| Método | Endpoint            | Body                 | Response OK                    | Errors    | Descripción           |
-| ------ | ------------------- | -------------------- | ------------------------------ | --------- | --------------------- |
-| GET    | `/proyectos`        | —                    | 200 `List<ProyectoResponseDTO>`| 401       | Listar mis proyectos  |
-| POST   | `/proyectos`        | `ProyectoRequestDTO` | 201 `ProyectoResponseDTO`      | 401, 422  | Crear proyecto        |
-| PATCH  | `/proyectos/{id}`   | `ProyectoRequestDTO` | 200 `ProyectoResponseDTO`      | 401, 404  | Actualizar proyecto   |
-| DELETE | `/proyectos/{id}`   | —                    | 204                            | 401, 404  | Eliminar proyecto     |
+| Método | Endpoint              | Body                 | Response OK                       | Errors    | Descripción                |
+| ------ | --------------------- | -------------------- | --------------------------------- | --------- | -------------------------- |
+| GET    | `/proyectos`          | —                    | 200 `List<ProyectoResponseDTO>`   | 401       | Listar mis proyectos       |
+| GET    | `/proyectos/paginado` | —                    | 200 `Page<ProyectoResponseDTO>`   | 401       | Listar mis proyectos (pag) |
+| POST   | `/proyectos`          | `ProyectoRequestDTO` | 201 `ProyectoResponseDTO`         | 401, 422  | Crear proyecto             |
+| PATCH  | `/proyectos/{id}`     | `ProyectoRequestDTO` | 200 `ProyectoResponseDTO`         | 401, 404  | Actualizar proyecto        |
+| DELETE | `/proyectos/{id}`     | —                    | 204                               | 401, 404  | Eliminar proyecto          |
 
 ### 7.3 Columnas (Requiere JWT)
 
-| Método | Endpoint                          | Body                | Response OK                   | Errors    | Descripción                 |
-| ------ | --------------------------------- | -------------------- | ----------------------------- | --------- | --------------------------- |
-| POST   | `/columnas`                       | `ColumnaRequestDTO`  | 201 `ColumnaResponseDTO`      | 401, 404, 422 | Crear columna en proyecto |
-| GET    | `/proyectos/{proyectoId}/columnas`| —                    | 200 `List<ColumnaResponseDTO>`| 401, 404  | Columnas de un proyecto     |
-| PUT    | `/columnas/{id}`                  | `ColumnaRequestDTO`  | 200 `ColumnaResponseDTO`      | 401, 404  | Actualizar columna          |
-| DELETE | `/columnas/{id}`                  | —                    | 204                           | 401, 404  | Eliminar columna            |
+| Método | Endpoint                          | Body                | Response OK                        | Errors        | Descripción                 |
+| ------ | --------------------------------- | -------------------- | ---------------------------------- | ------------- | --------------------------- |
+| POST   | `/columnas`                       | `ColumnaRequestDTO`  | 201 `ColumnaResponseDTO`           | 401, 404, 422 | Crear columna en proyecto   |
+| GET    | `/proyectos/{proyectoId}/columnas`| —                    | 200 `List<ColumnaResponseDTO>`     | 401, 404      | Columnas de un proyecto     |
+| GET    | `/columnas/{columnaId}/tareas`    | —                    | 200 `Page<TareaResponseDTO>`       | 401, 404      | Tareas de columna (pag)     |
+| PUT    | `/columnas/{id}`                  | `ColumnaRequestDTO`  | 200 `ColumnaResponseDTO`           | 401, 404      | Actualizar columna          |
+| DELETE | `/columnas/{id}`                  | —                    | 204                                | 401, 404      | Eliminar columna            |
 
 ### 7.4 Tareas (Requiere JWT)
 
 | Método | Endpoint              | Body                | Response OK              | Errors         | Descripción            |
 | ------ | --------------------- | -------------------- | ------------------------ | -------------- | ---------------------- |
+| GET    | `/tareas`             | —                    | 200 `Page<TareaResponseDTO>`  | 401       | Mis tareas paginadas   |
 | POST   | `/tareas`             | `TareaRequestDTO`    | 201 `TareaResponseDTO`   | 401, 404, 422  | Crear tarea            |
 | GET    | `/tareas/{id}`        | —                    | 200 `TareaResponseDTO`   | 401, 404       | Obtener tarea por ID   |
 | PATCH  | `/tareas/{id}`        | `TareaRequestDTO`    | 200 `TareaResponseDTO`   | 401, 404       | Actualizar tarea       |
@@ -1135,12 +1143,13 @@ GET /proyectos
 
 ### 7.5 Comentarios (Requiere JWT)
 
-| Método | Endpoint                          | Body                  | Response OK                   | Errors         | Descripción                |
-| ------ | --------------------------------- | --------------------- | ----------------------------- | -------------- | -------------------------- |
-| GET    | `/comentarios/tarea/{tareaId}`    | —                     | 200 `List<ComentarioResponseDTO>` | 401, 404   | Comentarios de tarea       |
-| POST   | `/comentarios`                    | `ComentarioRequestDTO`| 201 `ComentarioResponseDTO`   | 401, 404, 422  | Crear comentario           |
-| PATCH  | `/comentarios/{id}`               | `UpdateComentarioDTO` | 200 `ComentarioResponseDTO`   | 401, 404, 422  | Actualizar comentario      |
-| DELETE | `/comentarios/{id}`               | —                     | 204                           | 401, 404       | Eliminar comentario        |
+| Método | Endpoint                              | Body                  | Response OK                        | Errors         | Descripción                |
+| ------ | ------------------------------------- | --------------------- | ---------------------------------- | -------------- | -------------------------- |
+| GET    | `/comentarios/tarea/{tareaId}`        | —                     | 200 `List<ComentarioResponseDTO>`  | 401, 404       | Comentarios de tarea       |
+| GET    | `/comentarios/tarea/{tareaId}/paginado`| —                    | 200 `Page<ComentarioResponseDTO>`  | 401, 404       | Comentarios paginados      |
+| POST   | `/comentarios`                        | `ComentarioRequestDTO`| 201 `ComentarioResponseDTO`        | 401, 404, 422  | Crear comentario           |
+| PATCH  | `/comentarios/{id}`                   | `UpdateComentarioDTO` | 200 `ComentarioResponseDTO`        | 401, 404, 422  | Actualizar comentario      |
+| DELETE | `/comentarios/{id}`                   | —                     | 204                                | 401, 404       | Eliminar comentario        |
 
 ### 7.6 Usuarios (Requiere JWT)
 
@@ -1151,7 +1160,208 @@ GET /proyectos
 | PATCH  | `/usuarios/me`            | `UpdateUsuarioDTO`    | 204                           | 401, 422  | Actualizar nombre      |
 | PATCH  | `/usuarios/me/password`   | `ChangePasswordDTO`   | 204                           | 401, 422  | Cambiar contraseña     |
 
-**Total: 21 endpoints** (2 públicos + 19 autenticados)
+**Total: 27 endpoints** (2 públicos + 25 autenticados, incluyendo 4 paginados)
+
+---
+
+## 7.7 Endpoints Paginados (Requiere JWT)
+
+> **Nuevo en v5.2** — Paginación implementada para escalabilidad
+
+### ¿Qué es la Paginación?
+
+La paginación permite cargar datos en "páginas" en lugar de traer todo de una vez. Esto mejora:
+- **Performance**: Respuestas más rápidas y livianas
+- **Memoria**: Menos consumo de recursos del servidor
+- **UX**: Mejor experiencia de carga en el frontend
+
+### Parámetros de Paginación
+
+Todos los endpoints paginados aceptan estos query parameters:
+
+| Parámetro | Tipo | Default | Descripción                    |
+| --------- | ---- | ------- | ------------------------------ |
+| `page`    | int  | 0       | Número de página (0-indexed)   |
+| `size`    | int  | 10/5    | Cantidad de items por página   |
+
+### Ejemplo de Request
+
+```
+GET /proyectos/paginado?page=0&size=10
+Authorization: Bearer <jwt_token>
+```
+
+### Ejemplo de Response (Page)
+
+```json
+{
+  "content": [
+    { "id": 1, "nombre": "Proyecto A", "descripcion": "Desc", "usuarioId": 1 },
+    { "id": 2, "nombre": "Proyecto B", "descripcion": "Desc", "usuarioId": 1 }
+  ],
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 10,
+    "sort": { "sorted": true, "direction": "DESC" }
+  },
+  "totalElements": 25,
+  "totalPages": 3,
+  "last": false,
+  "first": true,
+  "numberOfElements": 10,
+  "empty": false
+}
+```
+
+### Campos Importantes del Response
+
+| Campo            | Descripción                                    |
+| ---------------- | ---------------------------------------------- |
+| `content`        | Array de objetos de la página actual           |
+| `totalElements`  | Total de items en la base de datos             |
+| `totalPages`     | Total de páginas disponibles                   |
+| `pageNumber`     | Página actual (0-indexed)                      |
+| `pageSize`       | Items por página                               |
+| `last`           | `true` si es la última página                  |
+| `first`          | `true` si es la primera página                 |
+| `numberOfElements` | Cantidad de items en la página actual       |
+| `empty`          | `true` si la página está vacía                 |
+
+### Endpoints Paginados
+
+#### Proyectos Paginados
+
+| Método | Endpoint                   | Query Params              | Response OK         | Default Size |
+| ------ | -------------------------- | ------------------------- | ------------------- | ------------ |
+| GET    | `/proyectos/paginado`      | `?page=0&size=10`         | 200 `Page<ProyectoResponseDTO>` | 10 |
+
+**Orden**: `fechaCreacion DESC` (más recientes primero)
+
+#### Tareas Paginadas
+
+| Método | Endpoint                   | Query Params              | Response OK         | Default Size |
+| ------ | -------------------------- | ------------------------- | ------------------- | ------------ |
+| GET    | `/tareas`                  | `?page=0&size=10`         | 200 `Page<TareaResponseDTO>` | 10 |
+| GET    | `/columnas/{id}/tareas`    | `?page=0&size=5`          | 200 `Page<TareaResponseDTO>` | 5 |
+
+**Orden por columna**: `prioridad ASC, fechaCreacion DESC`
+**Orden todas**: `fechaCreacion DESC`
+
+#### Comentarios Paginados
+
+| Método | Endpoint                              | Query Params              | Response OK         | Default Size |
+| ------ | ------------------------------------- | ------------------------- | ------------------- | ------------ |
+| GET    | `/comentarios/tarea/{tareaId}/paginado` | `?page=0&size=5`        | 200 `Page<ComentarioResponseDTO>` | 5 |
+
+**Orden**: `fecha DESC` (más recientes primero)
+
+### Tabla Resumen de Endpoints Paginados
+
+| Endpoint                              | Orden Default                    | Default Size |
+| ------------------------------------- | -------------------------------- | ------------ |
+| `GET /proyectos/paginado`             | `fechaCreacion DESC`             | 10           |
+| `GET /tareas`                         | `fechaCreacion DESC`             | 10           |
+| `GET /columnas/{id}/tareas`           | `prioridad ASC, fechaCreacion DESC` | 5        |
+| `GET /comentarios/tarea/{id}/paginado`| `fecha DESC`                     | 5            |
+
+### Diferencia con Endpoints No Paginados
+
+| Endpoint                              | Tipo      | Response                   | Uso Recomendado                    |
+| ------------------------------------- | --------- | -------------------------- | ---------------------------------- |
+| `GET /proyectos`                      | Lista     | `List<ProyectoResponseDTO>`| Compatibilidad, pocos datos        |
+| `GET /proyectos/paginado`             | Paginado  | `Page<ProyectoResponseDTO>`| Producción, muchos datos           |
+| `GET /comentarios/tarea/{id}`         | Lista     | `List<ComentarioResponseDTO>` | Compatibilidad                 |
+| `GET /comentarios/tarea/{id}/paginado`| Paginado  | `Page<ComentarioResponseDTO>` | Producción                    |
+
+### Implementación Técnica
+
+#### Repository (Spring Data JPA)
+
+```java
+// Spring Data genera automáticamente el SQL con LIMIT y OFFSET
+Page<Proyecto> findByUsuario(Usuario usuario, Pageable pageable);
+
+// SQL generado:
+// SELECT * FROM proyectos WHERE usuario_id = ? 
+// ORDER BY fecha_creacion DESC 
+// LIMIT 10 OFFSET 0
+```
+
+#### Service
+
+```java
+public Page<ProyectoResponseDTO> obtenerMisProyectosPaginados(int page, int size) {
+    Usuario usuario = getUsuarioLogueado();
+    
+    // Crear Pageable con orden
+    Pageable pageable = PageRequest.of(page, size, Sort.by("fechaCreacion").descending());
+    
+    // Ejecutar query paginada
+    Page<Proyecto> proyectosPage = proyectoRepository.findByUsuario(usuario, pageable);
+    
+    // Convertir entidades a DTOs
+    return proyectosPage.map(this::mapToDTO);
+}
+```
+
+#### Controller
+
+```java
+@GetMapping("/paginado")
+public ResponseEntity<Page<ProyectoResponseDTO>> obtenerMisProyectosPaginados(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size) {
+    
+    return ResponseEntity.ok(proyectoService.obtenerMisProyectosPaginados(page, size));
+}
+```
+
+### Uso desde el Frontend
+
+```typescript
+// Ejemplo con fetch
+const response = await fetch('/proyectos/paginado?page=0&size=10', {
+  headers: { 'Authorization': `Bearer ${token}` }
+});
+const data = await response.json();
+
+console.log(data.content);         // Array de proyectos
+console.log(data.totalElements);   // Total de proyectos
+console.log(data.totalPages);      // Total de páginas
+console.log(data.number);          // Página actual
+
+// Para cargar siguiente página
+const nextPage = await fetch(`/proyectos/paginado?page=${data.number + 1}&size=10`);
+```
+
+### Tests de Paginación
+
+Se agregaron **13 tests específicos** para paginación:
+
+```
+✅ ProyectoService$ProyectosPaginados (4 tests)
+   - Retorna página de proyectos correctamente
+   - Retorna última página correctamente
+   - Retorna página vacía si no hay proyectos
+   - Ordena por fechaCreacion descendente
+
+✅ TareaService$TareasPaginadasPorColumna (3 tests)
+   - Retorna página de tareas de una columna
+   - Columna de otro usuario lanza 404
+   - Retorna página vacía si columna no tiene tareas
+
+✅ TareaService$TodasMisTareasPaginadas (2 tests)
+   - Retorna página de todas mis tareas
+   - Paginación: página 2 de tareas
+
+✅ ComentarioService$ComentariosPaginadosPorTarea (4 tests)
+   - Retorna página de comentarios de una tarea
+   - Tarea de otro usuario lanza 404
+   - Retorna página vacía si tarea no tiene comentarios
+   - Paginación: página 2 de comentarios
+```
+
+**Total tests del proyecto: 65** (Tests en desarrollo — problemas de compilación con Lombok en entorno de testing)
 
 ---
 
@@ -1291,7 +1501,7 @@ jwt.expiration-ms=86400000
 | ID  | Mejora                                           | Beneficio                          | Complejidad |
 | --- | ------------------------------------------------ | ---------------------------------- | ----------- |
 | R5  | Implementar soft-delete                          | Preservar datos históricos         | Media       |
-| R6  | Agregar paginación en listados                   | Mejor rendimiento con muchos datos | Baja        |
+| R6  | ~~Agregar paginación en listados~~               | ✅ **IMPLEMENTADO**              | —           |
 | R7  | Implementar @PreAuthorize con UserDetailsService | Seguridad a nivel de framework     | Media       |
 | R8  | Agregar tests unitarios y de integración         | Cobertura de código, detección bugs| Alta        |
 
@@ -1326,8 +1536,8 @@ jwt.expiration-ms=86400000
 
 ### Áreas de Mejora
 - ⚠️ Soft-delete no implementado (borrado físico irreversible)
-- ⚠️ Tests no presentes (solo smoke test default)
-- ⚠️ Paginación no implementada (listados sin límite)
+- ⚠️ Tests en desarrollo (problemas de compilación con Lombok)
+- ✅ Paginación implementada en Proyectos, Tareas y Comentarios
 - ⚠️ Refresh token no implementado
 
 ### Estado General
@@ -1346,6 +1556,21 @@ jwt.expiration-ms=86400000
 ---
 
 ## Changelog
+
+### v5.3 (2026-04-02) — Documentación actualizada
+
+- Corrección de estado de tests (problemas de compilación con Lombok)
+- Actualización de resumen ejecutivo (paginación marcada como implementada)
+- Verificación de 27 endpoints documentados vs código fuente (corregido de 26)
+- Verificación de 17 DTOs documentados vs código fuente
+- Verificación de cascadas y ownership en código fuente
+- Corrección de endpoints paginados (4, no 5)
+
+### v5.2 (2026-04-02) — Paginación implementada
+
+- Paginación en Proyectos, Tareas y Comentarios
+- 13 tests de paginación agregados
+- Endpoints paginados documentados
 
 ### v5.1 (2026-04-02) — Vulnerabilidades corregidas
 

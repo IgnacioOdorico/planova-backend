@@ -5,6 +5,7 @@ import com.Planova.Planova.dto.ProyectoResponseDTO;
 import com.Planova.Planova.service.ProyectoService;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,10 +21,20 @@ public class ProyectoController {
         this.proyectoService = proyectoService;
     }
 
-    // 📄 GET mis proyectos
+    // 📄 GET mis proyectos (SIN paginación — compatibilidad)
     @GetMapping
     public ResponseEntity<List<ProyectoResponseDTO>> obtenerMisProyectos() {
         return ResponseEntity.ok(proyectoService.obtenerMisProyectos());
+    }
+
+    // 📄 GET mis proyectos PAGINADOS
+    // Ejemplo: GET /proyectos/paginado?page=0&size=10
+    @GetMapping("/paginado")
+    public ResponseEntity<Page<ProyectoResponseDTO>> obtenerMisProyectosPaginados(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        return ResponseEntity.ok(proyectoService.obtenerMisProyectosPaginados(page, size));
     }
 
     // ➕ CREATE — 201 Created

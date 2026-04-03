@@ -1,6 +1,7 @@
 package com.Planova.Planova.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.Planova.Planova.exception.ErrorResponse;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,7 +32,7 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     private static final long WINDOW_MS = 60_000; // 1 minute
 
     private final Map<String, AttemptTracker> attempts = new ConcurrentHashMap<>();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

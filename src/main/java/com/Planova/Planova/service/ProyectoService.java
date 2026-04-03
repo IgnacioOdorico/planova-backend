@@ -7,6 +7,10 @@ import com.Planova.Planova.model.Proyecto;
 import com.Planova.Planova.model.Usuario;
 import com.Planova.Planova.repository.ProyectoRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -51,6 +55,24 @@ public class ProyectoService {
                 .stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+    }
+
+    // 📄 GET mis proyectos PAGINADOS
+    // page: número de página (0, 1, 2...)
+    // size: cantidad de items por página (10, 20, 50...)
+    public Page<ProyectoResponseDTO> obtenerMisProyectosPaginados(int page, int size) {
+
+        Usuario usuario = getUsuarioLogueado();
+
+        // Crear el objeto Pageable con orden descendente por fecha de creación
+        Pageable pageable = PageRequest.of(page, size, Sort.by("fechaCreacion").descending());
+
+        // Ejecutar la query paginada
+        Page<Proyecto> proyectosPage = proyectoRepository.findByUsuario(usuario, pageable);
+
+        // Convertir cada Proyecto a ProyectoResponseDTO
+        // .map() de Page hace la conversión automáticamente
+        return proyectosPage.map(this::mapToDTO);
     }
 
     // 🔍 GET proyecto por id (seguro)

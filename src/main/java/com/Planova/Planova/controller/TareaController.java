@@ -6,6 +6,7 @@ import com.Planova.Planova.dto.TareaResponseDTO;
 import com.Planova.Planova.service.TareaService;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,16 @@ public class TareaController {
     @GetMapping("/{id}")
     public ResponseEntity<TareaResponseDTO> obtenerTarea(@PathVariable Long id) {
         return ResponseEntity.ok(tareaService.obtenerTarea(id));
+    }
+
+    // 📄 GET mis tareas PAGINADAS
+    // Ejemplo: GET /tareas?page=0&size=10
+    @GetMapping
+    public ResponseEntity<Page<TareaResponseDTO>> obtenerMisTareasPaginadas(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        return ResponseEntity.ok(tareaService.obtenerMisTareasPaginadas(page, size));
     }
 
     // ✏️ UPDATE

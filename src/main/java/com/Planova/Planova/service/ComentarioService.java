@@ -6,6 +6,10 @@ import com.Planova.Planova.exception.ApiException;
 import com.Planova.Planova.model.*;
 import com.Planova.Planova.repository.ComentarioRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -53,6 +57,23 @@ public class ComentarioService {
                 .stream()
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    // 📄 GET comentarios de una tarea PAGINADAS
+    // Ejemplo: GET /tareas/1/comentarios?page=0&size=5
+    public Page<ComentarioResponseDTO> obtenerComentariosPorTareaPaginados(Long tareaId, int page, int size) {
+
+        // Validar que la tarea pertenezca al usuario
+        Tarea tarea = tareaService.obtenerTareaEntity(tareaId);
+
+        // Crear el objeto Pageable con orden descendente por fecha
+        Pageable pageable = PageRequest.of(page, size, Sort.by("fecha").descending());
+
+        // Ejecutar la query paginada
+        Page<Comentario> comentariosPage = comentarioRepository.findByTarea(tarea, pageable);
+
+        // Convertir cada Comentario a ComentarioResponseDTO
+        return comentariosPage.map(this::mapToDTO);
     }
 
     // ➕ CREATE
